@@ -3,9 +3,12 @@ import java.io.InputStream;
 import java.util.Scanner;
 
 public class Main {
+
     public static void main(String[] args) throws Exception {
 
         Scanner sc = new Scanner(System.in);
+
+        String currentDirectory = System.getProperty("user.dir");
 
         while (true) {
 
@@ -21,6 +24,24 @@ public class Main {
                 System.out.println(command.substring(5));
             }
 
+            else if (command.equals("pwd")) {
+                System.out.println(currentDirectory);
+            }
+
+            else if (command.startsWith("cd ")) {
+
+                String path = command.substring(3);
+
+                File dir = new File(path);
+
+                if (dir.exists() && dir.isDirectory()) {
+                    currentDirectory = dir.getAbsolutePath();
+                } else {
+                    System.out.println(
+                            "cd: " + path + ": No such file or directory");
+                }
+            }
+
             else if (command.startsWith("type ")) {
 
                 String cmd = command.substring(5);
@@ -28,7 +49,8 @@ public class Main {
                 if (cmd.equals("echo")
                         || cmd.equals("exit")
                         || cmd.equals("type")
-                        || cmd.equals("pwd")) {
+                        || cmd.equals("pwd")
+                        || cmd.equals("cd")) {
 
                     System.out.println(cmd + " is a shell builtin");
                 }
@@ -58,10 +80,6 @@ public class Main {
                         System.out.println(cmd + ": not found");
                     }
                 }
-            }
-
-            else if (command.equals("pwd")) {
-                System.out.println(System.getProperty("user.dir"));
             }
 
             else {
