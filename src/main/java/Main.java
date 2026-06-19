@@ -1,4 +1,5 @@
 import java.io.File;
+import java.io.InputStream;
 import java.util.Scanner;
 
 public class Main {
@@ -59,7 +60,45 @@ public class Main {
             }
 
             else {
-                System.out.println(command + ": command not found");
+
+                String[] parts = command.split(" ");
+
+                String program = parts[0];
+
+                String path = System.getenv("PATH");
+                String[] dirs = path.split(File.pathSeparator);
+
+                boolean found = false;
+
+                for (String dir : dirs) {
+
+                    File file = new File(dir, program);
+
+                    if (file.exists() && file.canExecute()) {
+
+                        found = true;
+
+                        ProcessBuilder pb =
+                                new ProcessBuilder(parts);
+
+                        Process process = pb.start();
+
+                        InputStream is = process.getInputStream();
+
+                        Scanner output = new Scanner(is);
+
+                        while (output.hasNextLine()) {
+                            System.out.println(output.nextLine());
+                        }
+
+                        process.waitFor();
+                        break;
+                    }
+                }
+
+                if (!found) {
+                    System.out.println(program + ": command not found");
+                }
             }
         }
     }
