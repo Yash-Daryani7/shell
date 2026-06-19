@@ -27,7 +27,8 @@ public class Main {
 
                 if (cmd.equals("echo")
                         || cmd.equals("exit")
-                        || cmd.equals("type")) {
+                        || cmd.equals("type")
+                        || cmd.equals("pwd")) {
 
                     System.out.println(cmd + " is a shell builtin");
                 }
@@ -59,6 +60,10 @@ public class Main {
                 }
             }
 
+            else if (command.equals("pwd")) {
+                System.out.println(System.getProperty("user.dir"));
+            }
+
             else {
 
                 String[] parts = command.split(" ");
@@ -78,8 +83,7 @@ public class Main {
 
                         found = true;
 
-                        ProcessBuilder pb =
-                                new ProcessBuilder(parts);
+                        ProcessBuilder pb = new ProcessBuilder(parts);
 
                         Process process = pb.start();
 
