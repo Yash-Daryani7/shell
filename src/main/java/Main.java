@@ -32,6 +32,10 @@ public class Main {
 
                 String path = command.substring(3);
 
+                if (path.equals("~")) {
+                    path = System.getenv("HOME");
+                }
+
                 File dir;
 
                 if (new File(path).isAbsolute()) {
@@ -108,6 +112,8 @@ public class Main {
                         found = true;
 
                         ProcessBuilder pb = new ProcessBuilder(parts);
+
+                        pb.directory(new File(currentDirectory));
 
                         Process process = pb.start();
 
