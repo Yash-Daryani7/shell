@@ -137,9 +137,7 @@ for (int i = 0; i < command.length(); i++) {
   if (ch == '"') {
     inQuotes = !inQuotes;
 }
-else if (ch == '\'' ) {
-    current.append(ch);
-}
+
 else if (ch == ' ' && !inQuotes)   {
 
         if (current.length() > 0) {
