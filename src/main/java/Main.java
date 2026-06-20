@@ -78,15 +78,17 @@ public class Main {
             if (tokens.isEmpty()) continue;
 
             String redirectOut = null;
+            String redirectErr = null;
             
-            for (int i = 0; i < tokens.size(); i++) {
+            for (int i = tokens.size() - 2; i >= 0; i--) {
                 if (tokens.get(i).equals(">") || tokens.get(i).equals("1>")) {
-                    if (i + 1 < tokens.size()) {
-                        redirectOut = tokens.get(i + 1);
-                        tokens.remove(i);
-                        tokens.remove(i);
-                        break;
-                    }
+                    redirectOut = tokens.get(i + 1);
+                    tokens.remove(i + 1);
+                    tokens.remove(i);
+                } else if (tokens.get(i).equals("2>")) {
+                    redirectErr = tokens.get(i + 1);
+                    tokens.remove(i + 1);
+                    tokens.remove(i);
                 }
             }
 
@@ -101,8 +103,18 @@ public class Main {
                 outStream = new PrintStream(new FileOutputStream(outFile));
             }
 
+            PrintStream errStream = System.err;
+            if (redirectErr != null) {
+                File errFile = new File(redirectErr);
+                if (errFile.getParentFile() != null) {
+                    errFile.getParentFile().mkdirs();
+                }
+                errStream = new PrintStream(new FileOutputStream(errFile));
+            }
+
             if (cmd.equals("exit")) {
                 if (redirectOut != null) outStream.close();
+                if (redirectErr != null) errStream.close();
                 break;
             } 
             else if (cmd.equals("echo")) {
@@ -135,7 +147,7 @@ public class Main {
                     if (dir.exists() && dir.isDirectory()) {
                         currentDirectory = dir.getCanonicalPath();
                     } else {
-                        System.out.println("cd: " + path + ": No such file or directory");
+                        errStream.println("cd: " + path + ": No such file or directory");
                     }
                 }
             } 
@@ -161,7 +173,7 @@ public class Main {
                         }
 
                         if (!found) {
-                            outStream.println(target + ": not found");
+                            errStream.println(target + ": not found");
                         }
                     }
                 }
@@ -193,8 +205,12 @@ public class Main {
                         ProcessBuilder pb = new ProcessBuilder(tokens);
                         pb.directory(new File(currentDirectory));
                         
-                        pb.redirectError(ProcessBuilder.Redirect.INHERIT);
-                        
+                        if (redirectErr != null) {
+                            pb.redirectError(new File(redirectErr));
+                        } else {
+                            pb.redirectError(ProcessBuilder.Redirect.INHERIT);
+                        }
+
                         if (redirectOut != null) {
                             pb.redirectOutput(new File(redirectOut));
                         } else {
@@ -205,15 +221,18 @@ public class Main {
                         process.waitFor();
                         
                     } catch (Exception e) {
-                        System.out.println("Error executing command: " + e.getMessage());
+                        errStream.println("Error executing command: " + e.getMessage());
                     }
                 } else {
-                    System.out.println(cmd + ": command not found");
+                    errStream.println(cmd + ": command not found");
                 }
             }
 
             if (redirectOut != null) {
                 outStream.close();
+            }
+            if (redirectErr != null) {
+                errStream.close();
             }
         }
         sc.close();
