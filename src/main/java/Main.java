@@ -25,6 +25,7 @@ public class Main {
             String text = command.substring(5);
 
             text = text.replace("'", "");
+            text = text.trim().replaceAll("\\s+", " ");
 
             System.out.println(text);
             }
@@ -103,9 +104,9 @@ public class Main {
 
                 if (command.contains("'")) {
 
-            int firstQuote = command.indexOf('\'');
+             int firstQuote = command.indexOf('\'');
 
-            int lastQuote = command.lastIndexOf('\'');
+             int lastQuote = command.lastIndexOf('\'');
 
             String before = command.substring(0, firstQuote).trim();
 
