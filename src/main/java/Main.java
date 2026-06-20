@@ -1,3 +1,4 @@
+```java
 import java.io.File;
 import java.io.InputStream;
 import java.util.Scanner;
@@ -21,7 +22,23 @@ public class Main {
             }
 
             else if (command.startsWith("echo ")) {
-                System.out.println(command.substring(5));
+
+                String text = command.substring(5);
+
+                boolean inQuotes = false;
+                StringBuilder result = new StringBuilder();
+
+                for (int i = 0; i < text.length(); i++) {
+                    char ch = text.charAt(i);
+
+                    if (ch == '\'') {
+                        inQuotes = !inQuotes;
+                    } else {
+                        result.append(ch);
+                    }
+                }
+
+                System.out.println(result.toString());
             }
 
             else if (command.equals("pwd")) {
@@ -137,3 +154,4 @@ public class Main {
         }
     }
 }
+```
