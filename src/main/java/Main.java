@@ -79,14 +79,28 @@ public class Main {
 
             String redirectOut = null;
             String redirectErr = null;
+            boolean appendOut = false;
+            boolean appendErr = false;
             
             for (int i = tokens.size() - 2; i >= 0; i--) {
                 if (tokens.get(i).equals(">") || tokens.get(i).equals("1>")) {
                     redirectOut = tokens.get(i + 1);
+                    appendOut = false;
+                    tokens.remove(i + 1);
+                    tokens.remove(i);
+                } else if (tokens.get(i).equals(">>") || tokens.get(i).equals("1>>")) {
+                    redirectOut = tokens.get(i + 1);
+                    appendOut = true;
                     tokens.remove(i + 1);
                     tokens.remove(i);
                 } else if (tokens.get(i).equals("2>")) {
                     redirectErr = tokens.get(i + 1);
+                    appendErr = false;
+                    tokens.remove(i + 1);
+                    tokens.remove(i);
+                } else if (tokens.get(i).equals("2>>")) {
+                    redirectErr = tokens.get(i + 1);
+                    appendErr = true;
                     tokens.remove(i + 1);
                     tokens.remove(i);
                 }
@@ -100,7 +114,7 @@ public class Main {
                 if (outFile.getParentFile() != null) {
                     outFile.getParentFile().mkdirs();
                 }
-                outStream = new PrintStream(new FileOutputStream(outFile));
+                outStream = new PrintStream(new FileOutputStream(outFile, appendOut));
             }
 
             PrintStream errStream = System.err;
@@ -109,7 +123,7 @@ public class Main {
                 if (errFile.getParentFile() != null) {
                     errFile.getParentFile().mkdirs();
                 }
-                errStream = new PrintStream(new FileOutputStream(errFile));
+                errStream = new PrintStream(new FileOutputStream(errFile, appendErr));
             }
 
             if (cmd.equals("exit")) {
@@ -206,13 +220,21 @@ public class Main {
                         pb.directory(new File(currentDirectory));
                         
                         if (redirectErr != null) {
-                            pb.redirectError(new File(redirectErr));
+                            if (appendErr) {
+                                pb.redirectError(ProcessBuilder.Redirect.appendTo(new File(redirectErr)));
+                            } else {
+                                pb.redirectError(new File(redirectErr));
+                            }
                         } else {
                             pb.redirectError(ProcessBuilder.Redirect.INHERIT);
                         }
 
                         if (redirectOut != null) {
-                            pb.redirectOutput(new File(redirectOut));
+                            if (appendOut) {
+                                pb.redirectOutput(ProcessBuilder.Redirect.appendTo(new File(redirectOut)));
+                            } else {
+                                pb.redirectOutput(new File(redirectOut));
+                            }
                         } else {
                             pb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
                         }
