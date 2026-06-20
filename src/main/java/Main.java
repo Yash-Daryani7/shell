@@ -24,9 +24,15 @@ public class Main {
 
             String text = command.substring(5);
 
-            text = text.replace("'", "");
-            text = text.trim().replaceAll("\\s+", " ");
+            StringBuilder result = new StringBuilder();
 
+            for (int i = 0; i < text.length(); i++) {
+            if (text.charAt(i) != '\'') {
+            result.append(text.charAt(i));
+            }
+            }
+
+            System.out.println(result.toString());
             System.out.println(text);
             }
 
