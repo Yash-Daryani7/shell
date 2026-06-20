@@ -31,10 +31,10 @@ public class Main {
 
         char ch = text.charAt(i);
 
-        if (ch == '\'') {
-            inQuotes = !inQuotes;
-            continue;
-        }
+        if (ch == '\'' || ch == '"') {
+    inQuotes = !inQuotes;
+    continue;
+}
 
         if (!inQuotes && ch == ' ') {
 
@@ -130,10 +130,10 @@ for (int i = 0; i < command.length(); i++) {
 
     char ch = command.charAt(i);
 
-    if (ch == '\'') {
-        inQuotes = !inQuotes;
-    }
-    else if (ch == ' ' && !inQuotes) {
+   if (ch == '\'' || ch == '"') {
+    inQuotes = !inQuotes;
+}
+else if (ch == ' ' && !inQuotes)  {
 
         if (current.length() > 0) {
             tokens.add(current.toString());
