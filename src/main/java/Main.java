@@ -22,19 +22,34 @@ public class Main {
 
             else if (command.startsWith("echo ")) {
 
-            String text = command.substring(5);
+    String text = command.substring(5);
 
-            StringBuilder result = new StringBuilder();
+    boolean inQuotes = false;
+    StringBuilder result = new StringBuilder();
 
-            for (int i = 0; i < text.length(); i++) {
-            if (text.charAt(i) != '\'') {
-            result.append(text.charAt(i));
-            }
+    for (int i = 0; i < text.length(); i++) {
+
+        char ch = text.charAt(i);
+
+        if (ch == '\'') {
+            inQuotes = !inQuotes;
+            continue;
+        }
+
+        if (!inQuotes && ch == ' ') {
+
+            if (result.length() > 0 &&
+                result.charAt(result.length() - 1) != ' ') {
+                result.append(' ');
             }
 
-            System.out.println(result.toString());
-            
-            }
+        } else {
+            result.append(ch);
+        }
+    }
+
+    System.out.println(result.toString().trim());
+}
 
             else if (command.equals("pwd")) {
                 System.out.println(currentDirectory);
