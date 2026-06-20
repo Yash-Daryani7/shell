@@ -32,17 +32,33 @@ public class Main {
                 for (int i = 0; i < text.length(); i++) {
                     char ch = text.charAt(i);
 
-                    // If the previous character was a backslash, treat this character literally
+                    // If the previous character was a backslash outside double quotes
                     if (escaped) {
                         result.append(ch);
                         escaped = false;
                         continue;
                     }
 
-                    // Trigger escape mode if we hit a backslash outside quotes
-                    if (ch == '\\' && !inSingleQuotes && !inDoubleQuotes) {
-                        escaped = true;
-                        continue;
+                    // Handle backslash logic
+                    if (ch == '\\' && !inSingleQuotes) {
+                        if (inDoubleQuotes) {
+                            // Check if the next character is one that should be escaped in double quotes
+                            if (i + 1 < text.length()) {
+                                char nextCh = text.charAt(i + 1);
+                                if (nextCh == '$' || nextCh == '`' || nextCh == '"' || nextCh == '\\' || nextCh == '\n') {
+                                    // Skip the backslash, append the escaped char on the next loop
+                                    escaped = true; 
+                                    continue;
+                                }
+                            }
+                            // If it's not a special char, append the backslash literally
+                            result.append(ch);
+                            continue;
+                        } else {
+                            // Outside quotes entirely, it's always an escape
+                            escaped = true;
+                            continue;
+                        }
                     }
 
                     // Toggle single quotes (only if we aren't inside double quotes)
@@ -128,17 +144,27 @@ public class Main {
                 for (int i = 0; i < command.length(); i++) {
                     char ch = command.charAt(i);
 
-                    // If the previous character was an escape, treat literally
                     if (escaped) {
                         current.append(ch);
                         escaped = false;
                         continue;
                     }
 
-                    // Trigger escape mode if we hit a backslash outside quotes
-                    if (ch == '\\' && !inSingleQuotes && !inDoubleQuotes) {
-                        escaped = true;
-                        continue;
+                    if (ch == '\\' && !inSingleQuotes) {
+                        if (inDoubleQuotes) {
+                            if (i + 1 < command.length()) {
+                                char nextCh = command.charAt(i + 1);
+                                if (nextCh == '$' || nextCh == '`' || nextCh == '"' || nextCh == '\\' || nextCh == '\n') {
+                                    escaped = true;
+                                    continue;
+                                }
+                            }
+                            current.append(ch);
+                            continue;
+                        } else {
+                            escaped = true;
+                            continue;
+                        }
                     }
 
                     if (ch == '\'' && !inDoubleQuotes) {
