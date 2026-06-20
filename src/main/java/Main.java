@@ -36,9 +36,7 @@ public class Main {
     continue;
 }
 
-if (ch == '\'') {
-    continue;
-}
+
 
         if (!inQuotes && ch == ' ') {
 
