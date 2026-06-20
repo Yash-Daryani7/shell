@@ -33,7 +33,7 @@ public class Main {
             }
 
             System.out.println(result.toString());
-            System.out.println(text);
+            
             }
 
             else if (command.equals("pwd")) {
