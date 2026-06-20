@@ -121,35 +121,36 @@ public class Main {
 
             else {
 
-                  String[] parts;
+                 java.util.ArrayList<String> tokens = new java.util.ArrayList<>();
 
-                if (command.contains("'")) {
+StringBuilder current = new StringBuilder();
+boolean inQuotes = false;
 
-             int firstQuote = command.indexOf('\'');
+for (int i = 0; i < command.length(); i++) {
 
-             int lastQuote = command.lastIndexOf('\'');
+    char ch = command.charAt(i);
 
-            String before = command.substring(0, firstQuote).trim();
+    if (ch == '\'') {
+        inQuotes = !inQuotes;
+    }
+    else if (ch == ' ' && !inQuotes) {
 
-            String quoted = command.substring(
-            firstQuote + 1,
-            lastQuote
-            );
+        if (current.length() > 0) {
+            tokens.add(current.toString());
+            current.setLength(0);
+        }
 
-            String[] beforeParts = before.split(" ");
+    } else {
+        current.append(ch);
+    }
+}
 
-            parts = new String[beforeParts.length + 1];
+if (current.length() > 0) {
+    tokens.add(current.toString());
+}
 
-            for (int i = 0; i < beforeParts.length; i++) {
-            parts[i] = beforeParts[i];
-            }
+String[] parts = tokens.toArray(new String[0]);
 
-            parts[beforeParts.length] = quoted;
-
-            } else {
-
-             parts = command.split(" ");
-                }
                 String program = parts[0];
 
                 String path = System.getenv("PATH");
