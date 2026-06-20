@@ -1,4 +1,3 @@
-```java
 import java.io.File;
 import java.io.InputStream;
 import java.util.Scanner;
@@ -23,22 +22,11 @@ public class Main {
 
             else if (command.startsWith("echo ")) {
 
-                String text = command.substring(5);
+            String text = command.substring(5);
 
-                boolean inQuotes = false;
-                StringBuilder result = new StringBuilder();
+            text = text.replace("'", "");
 
-                for (int i = 0; i < text.length(); i++) {
-                    char ch = text.charAt(i);
-
-                    if (ch == '\'') {
-                        inQuotes = !inQuotes;
-                    } else {
-                        result.append(ch);
-                    }
-                }
-
-                System.out.println(result.toString());
+            System.out.println(text);
             }
 
             else if (command.equals("pwd")) {
@@ -111,8 +99,35 @@ public class Main {
 
             else {
 
-                String[] parts = command.split(" ");
+                  String[] parts;
 
+                if (command.contains("'")) {
+
+            int firstQuote = command.indexOf('\'');
+
+            int lastQuote = command.lastIndexOf('\'');
+
+            String before = command.substring(0, firstQuote).trim();
+
+            String quoted = command.substring(
+            firstQuote + 1,
+            lastQuote
+            );
+
+            String[] beforeParts = before.split(" ");
+
+            parts = new String[beforeParts.length + 1];
+
+            for (int i = 0; i < beforeParts.length; i++) {
+            parts[i] = beforeParts[i];
+            }
+
+            parts[beforeParts.length] = quoted;
+
+            } else {
+
+             parts = command.split(" ");
+                }
                 String program = parts[0];
 
                 String path = System.getenv("PATH");
@@ -154,4 +169,3 @@ public class Main {
         }
     }
 }
-```
