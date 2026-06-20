@@ -26,10 +26,24 @@ public class Main {
                 String text = command.substring(5);
                 boolean inSingleQuotes = false;
                 boolean inDoubleQuotes = false;
+                boolean escaped = false;
                 StringBuilder result = new StringBuilder();
 
                 for (int i = 0; i < text.length(); i++) {
                     char ch = text.charAt(i);
+
+                    // If the previous character was a backslash, treat this character literally
+                    if (escaped) {
+                        result.append(ch);
+                        escaped = false;
+                        continue;
+                    }
+
+                    // Trigger escape mode if we hit a backslash outside quotes
+                    if (ch == '\\' && !inSingleQuotes && !inDoubleQuotes) {
+                        escaped = true;
+                        continue;
+                    }
 
                     // Toggle single quotes (only if we aren't inside double quotes)
                     if (ch == '\'' && !inDoubleQuotes) {
@@ -104,14 +118,28 @@ public class Main {
                 }
             } 
             else {
-                // Tokenize external command handling quotes
+                // Tokenize external command handling quotes and escapes
                 java.util.ArrayList<String> tokens = new java.util.ArrayList<>();
                 StringBuilder current = new StringBuilder();
                 boolean inSingleQuotes = false;
                 boolean inDoubleQuotes = false;
+                boolean escaped = false;
 
                 for (int i = 0; i < command.length(); i++) {
                     char ch = command.charAt(i);
+
+                    // If the previous character was an escape, treat literally
+                    if (escaped) {
+                        current.append(ch);
+                        escaped = false;
+                        continue;
+                    }
+
+                    // Trigger escape mode if we hit a backslash outside quotes
+                    if (ch == '\\' && !inSingleQuotes && !inDoubleQuotes) {
+                        escaped = true;
+                        continue;
+                    }
 
                     if (ch == '\'' && !inDoubleQuotes) {
                         inSingleQuotes = !inSingleQuotes;
