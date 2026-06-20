@@ -31,8 +31,12 @@ public class Main {
 
         char ch = text.charAt(i);
 
-        if (ch == '\'' || ch == '"') {
+       if (ch == '"') {
     inQuotes = !inQuotes;
+    continue;
+}
+
+if (ch == '\'') {
     continue;
 }
 
@@ -130,10 +134,13 @@ for (int i = 0; i < command.length(); i++) {
 
     char ch = command.charAt(i);
 
-   if (ch == '\'' || ch == '"') {
+  if (ch == '"') {
     inQuotes = !inQuotes;
 }
-else if (ch == ' ' && !inQuotes)  {
+else if (ch == '\'' ) {
+    current.append(ch);
+}
+else if (ch == ' ' && !inQuotes)   {
 
         if (current.length() > 0) {
             tokens.add(current.toString());
