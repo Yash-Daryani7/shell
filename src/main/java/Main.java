@@ -77,6 +77,15 @@ public class Main {
 
             if (tokens.isEmpty()) continue;
 
+            // --- NEW: Handle Background Job Operator '&' ---
+            boolean runInBackground = false;
+            if (tokens.get(tokens.size() - 1).equals("&")) {
+                runInBackground = true;
+                tokens.remove(tokens.size() - 1);
+            }
+
+            if (tokens.isEmpty()) continue; // In case the input was just "&"
+
             String redirectOut = null;
             String redirectErr = null;
             boolean appendOut = false;
@@ -243,7 +252,13 @@ public class Main {
                         }
 
                         Process process = pb.start();
-                        process.waitFor();
+                        
+                        // --- NEW: Skip wait if running in background ---
+                        if (runInBackground) {
+                            System.out.println("[1] " + process.pid());
+                        } else {
+                            process.waitFor();
+                        }
                         
                     } catch (Exception e) {
                         errStream.println("Error executing command: " + e.getMessage());
