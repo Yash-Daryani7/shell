@@ -6,10 +6,26 @@ import java.util.Scanner;
 
 public class Main {
 
+    // A simple data structure to track background jobs
+    static class Job {
+        int id;
+        Process process;
+        String command;
+
+        public Job(int id, Process process, String command) {
+            this.id = id;
+            this.process = process;
+            this.command = command;
+        }
+    }
+
     public static void main(String[] args) throws Exception {
 
         Scanner sc = new Scanner(System.in);
         String currentDirectory = System.getProperty("user.dir");
+        
+        // The Job Table: stores all background jobs
+        ArrayList<Job> backgroundJobs = new ArrayList<>();
 
         while (true) {
 
@@ -77,14 +93,13 @@ public class Main {
 
             if (tokens.isEmpty()) continue;
 
-            // --- NEW: Handle Background Job Operator '&' ---
             boolean runInBackground = false;
             if (tokens.get(tokens.size() - 1).equals("&")) {
                 runInBackground = true;
                 tokens.remove(tokens.size() - 1);
             }
 
-            if (tokens.isEmpty()) continue; // In case the input was just "&"
+            if (tokens.isEmpty()) continue;
 
             String redirectOut = null;
             String redirectErr = null;
@@ -141,7 +156,13 @@ public class Main {
                 break;
             } 
             else if (cmd.equals("jobs")) {
-                // Empty implementation for now, just returns to prompt
+                // Iterate through the job table and list running processes
+                for (Job job : backgroundJobs) {
+                    if (job.process.isAlive()) {
+                        // %-24s ensures "Running" is padded to exactly 24 characters
+                        outStream.printf("[%d]+  %-24s%s\n", job.id, "Running", job.command);
+                    }
+                }
             }
             else if (cmd.equals("echo")) {
                 for (int i = 1; i < tokens.size(); i++) {
@@ -253,9 +274,11 @@ public class Main {
 
                         Process process = pb.start();
                         
-                        // --- NEW: Skip wait if running in background ---
                         if (runInBackground) {
-                            System.out.println("[1] " + process.pid());
+                            // Register the job and print the PID
+                            int jobId = backgroundJobs.size() + 1;
+                            backgroundJobs.add(new Job(jobId, process, command));
+                            System.out.println("[" + jobId + "] " + process.pid());
                         } else {
                             process.waitFor();
                         }
