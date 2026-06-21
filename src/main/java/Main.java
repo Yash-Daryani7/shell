@@ -131,6 +131,9 @@ public class Main {
                 if (redirectErr != null) errStream.close();
                 break;
             } 
+            else if (cmd.equals("jobs")) {
+                // Empty implementation for now, just returns to prompt
+            }
             else if (cmd.equals("echo")) {
                 for (int i = 1; i < tokens.size(); i++) {
                     outStream.print(tokens.get(i));
@@ -170,7 +173,7 @@ public class Main {
                     String target = tokens.get(1);
 
                     if (target.equals("echo") || target.equals("exit") || target.equals("type")
-                            || target.equals("pwd") || target.equals("cd")) {
+                            || target.equals("pwd") || target.equals("cd") || target.equals("jobs")) {
                         outStream.println(target + " is a shell builtin");
                     } else {
                         String pathEnv = System.getenv("PATH");
