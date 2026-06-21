@@ -260,67 +260,120 @@ public class Main {
                 }
             } 
             else {
-                String pathEnv = System.getenv("PATH");
-                String[] dirs = pathEnv.split(File.pathSeparator);
-                boolean found = false;
+                int pipeIndex = tokens.indexOf("|");
+                
+                if (pipeIndex != -1) {
+                    java.util.List<String> leftTokens = tokens.subList(0, pipeIndex);
+                    java.util.List<String> rightTokens = tokens.subList(pipeIndex + 1, tokens.size());
 
-                if (cmd.contains("/") || cmd.contains("\\")) {
-                    File file = new File(cmd);
-                    if (file.exists() && file.canExecute()) {
-                        found = true;
-                    }
-                }
-
-                if (!found) {
-                    for (String dir : dirs) {
-                        File file = new File(dir, cmd);
-                        if (file.exists() && file.canExecute()) {
-                            found = true;
-                            break;
-                        }
-                    }
-                }
-
-                if (found) {
                     try {
-                        ProcessBuilder pb = new ProcessBuilder(tokens);
-                        pb.directory(new File(currentDirectory));
+                        ProcessBuilder pb1 = new ProcessBuilder(leftTokens);
+                        pb1.directory(new File(currentDirectory));
                         
+                        ProcessBuilder pb2 = new ProcessBuilder(rightTokens);
+                        pb2.directory(new File(currentDirectory));
+
                         if (redirectErr != null) {
                             if (appendErr) {
-                                pb.redirectError(ProcessBuilder.Redirect.appendTo(new File(redirectErr)));
+                                pb1.redirectError(ProcessBuilder.Redirect.appendTo(new File(redirectErr)));
+                                pb2.redirectError(ProcessBuilder.Redirect.appendTo(new File(redirectErr)));
                             } else {
-                                pb.redirectError(new File(redirectErr));
+                                pb1.redirectError(new File(redirectErr));
+                                pb2.redirectError(new File(redirectErr));
                             }
                         } else {
-                            pb.redirectError(ProcessBuilder.Redirect.INHERIT);
+                            pb1.redirectError(ProcessBuilder.Redirect.INHERIT);
+                            pb2.redirectError(ProcessBuilder.Redirect.INHERIT);
                         }
 
                         if (redirectOut != null) {
                             if (appendOut) {
-                                pb.redirectOutput(ProcessBuilder.Redirect.appendTo(new File(redirectOut)));
+                                pb2.redirectOutput(ProcessBuilder.Redirect.appendTo(new File(redirectOut)));
                             } else {
-                                pb.redirectOutput(new File(redirectOut));
+                                pb2.redirectOutput(new File(redirectOut));
                             }
                         } else {
-                            pb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
+                            pb2.redirectOutput(ProcessBuilder.Redirect.INHERIT);
                         }
 
-                        Process process = pb.start();
+                        java.util.List<Process> processes = ProcessBuilder.startPipeline(java.util.Arrays.asList(pb1, pb2));
                         
                         if (runInBackground) {
+                            Process lastProcess = processes.get(processes.size() - 1);
                             int jobId = backgroundJobs.size() + 1;
-                            backgroundJobs.add(new Job(jobId, process, command));
-                            System.out.println("[" + jobId + "] " + process.pid());
+                            backgroundJobs.add(new Job(jobId, lastProcess, command));
+                            System.out.println("[" + jobId + "] " + lastProcess.pid());
                         } else {
-                            process.waitFor();
+                            for (Process p : processes) {
+                                p.waitFor();
+                            }
                         }
-                        
                     } catch (Exception e) {
-                        errStream.println("Error executing command: " + e.getMessage());
+                        errStream.println("Error executing pipeline: " + e.getMessage());
                     }
                 } else {
-                    errStream.println(cmd + ": command not found");
+                    String pathEnv = System.getenv("PATH");
+                    String[] dirs = pathEnv.split(File.pathSeparator);
+                    boolean found = false;
+
+                    if (cmd.contains("/") || cmd.contains("\\")) {
+                        File file = new File(cmd);
+                        if (file.exists() && file.canExecute()) {
+                            found = true;
+                        }
+                    }
+
+                    if (!found) {
+                        for (String dir : dirs) {
+                            File file = new File(dir, cmd);
+                            if (file.exists() && file.canExecute()) {
+                                found = true;
+                                break;
+                            }
+                        }
+                    }
+
+                    if (found) {
+                        try {
+                            ProcessBuilder pb = new ProcessBuilder(tokens);
+                            pb.directory(new File(currentDirectory));
+                            
+                            if (redirectErr != null) {
+                                if (appendErr) {
+                                    pb.redirectError(ProcessBuilder.Redirect.appendTo(new File(redirectErr)));
+                                } else {
+                                    pb.redirectError(new File(redirectErr));
+                                }
+                            } else {
+                                pb.redirectError(ProcessBuilder.Redirect.INHERIT);
+                            }
+
+                            if (redirectOut != null) {
+                                if (appendOut) {
+                                    pb.redirectOutput(ProcessBuilder.Redirect.appendTo(new File(redirectOut)));
+                                } else {
+                                    pb.redirectOutput(new File(redirectOut));
+                                }
+                            } else {
+                                pb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
+                            }
+
+                            Process process = pb.start();
+                            
+                            if (runInBackground) {
+                                int jobId = backgroundJobs.size() + 1;
+                                backgroundJobs.add(new Job(jobId, process, command));
+                                System.out.println("[" + jobId + "] " + process.pid());
+                            } else {
+                                process.waitFor();
+                            }
+                            
+                        } catch (Exception e) {
+                            errStream.println("Error executing command: " + e.getMessage());
+                        }
+                    } else {
+                        errStream.println(cmd + ": command not found");
+                    }
                 }
             }
 
