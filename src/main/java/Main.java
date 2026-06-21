@@ -154,25 +154,31 @@ public class Main {
                 break;
             } 
             else if (cmd.equals("jobs")) {
-                ArrayList<Job> activeJobs = new ArrayList<>();
-                for (Job job : backgroundJobs) {
-                    if (job.process.isAlive()) {
-                        activeJobs.add(job);
-                    }
-                }
-                
-                Job currentJob = activeJobs.isEmpty() ? null : activeJobs.get(activeJobs.size() - 1);
-                Job prevJob = activeJobs.size() < 2 ? null : activeJobs.get(activeJobs.size() - 2);
+                ArrayList<Job> toRemove = new ArrayList<>();
+                Job currentJob = backgroundJobs.isEmpty() ? null : backgroundJobs.get(backgroundJobs.size() - 1);
+                Job prevJob = backgroundJobs.size() < 2 ? null : backgroundJobs.get(backgroundJobs.size() - 2);
 
-                for (Job job : activeJobs) {
+                for (Job job : backgroundJobs) {
                     char marker = ' ';
                     if (job == currentJob) {
                         marker = '+';
                     } else if (job == prevJob) {
                         marker = '-';
                     }
-                    outStream.printf("[%d]%c %-24s%s\n", job.id, marker, "Running", job.command);
+
+                    if (job.process.isAlive()) {
+                        outStream.printf("[%d]%c %-24s%s\n", job.id, marker, "Running", job.command);
+                    } else {
+                        String cleanCmd = job.command;
+                        if (cleanCmd.endsWith("&")) {
+                            cleanCmd = cleanCmd.substring(0, cleanCmd.length() - 1).trim();
+                        }
+                        outStream.printf("[%d]%c %-24s%s\n", job.id, marker, "Done", cleanCmd);
+                        toRemove.add(job);
+                    }
                 }
+                
+                backgroundJobs.removeAll(toRemove);
             }
             else if (cmd.equals("echo")) {
                 for (int i = 1; i < tokens.size(); i++) {
