@@ -27,6 +27,24 @@ public class Main {
 
         while (true) {
 
+            ArrayList<Job> preRemove = new ArrayList<>();
+            Job preCurr = backgroundJobs.isEmpty() ? null : backgroundJobs.get(backgroundJobs.size() - 1);
+            Job prePrev = backgroundJobs.size() < 2 ? null : backgroundJobs.get(backgroundJobs.size() - 2);
+
+            for (Job job : backgroundJobs) {
+                if (!job.process.isAlive()) {
+                    char marker = ' ';
+                    if (job == preCurr) marker = '+';
+                    else if (job == prePrev) marker = '-';
+                    
+                    String cleanCmd = job.command;
+                    if (cleanCmd.endsWith("&")) cleanCmd = cleanCmd.substring(0, cleanCmd.length() - 1).trim();
+                    System.out.printf("[%d]%c %-24s%s\n", job.id, marker, "Done", cleanCmd);
+                    preRemove.add(job);
+                }
+            }
+            backgroundJobs.removeAll(preRemove);
+
             System.out.print("$ ");
             
             if (!sc.hasNextLine()) {
