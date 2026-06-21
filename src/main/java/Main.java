@@ -6,7 +6,6 @@ import java.util.Scanner;
 
 public class Main {
 
-    // A simple data structure to track background jobs
     static class Job {
         int id;
         Process process;
@@ -24,7 +23,6 @@ public class Main {
         Scanner sc = new Scanner(System.in);
         String currentDirectory = System.getProperty("user.dir");
         
-        // The Job Table: stores all background jobs
         ArrayList<Job> backgroundJobs = new ArrayList<>();
 
         while (true) {
@@ -156,12 +154,24 @@ public class Main {
                 break;
             } 
             else if (cmd.equals("jobs")) {
-                // Iterate through the job table and list running processes
+                ArrayList<Job> activeJobs = new ArrayList<>();
                 for (Job job : backgroundJobs) {
                     if (job.process.isAlive()) {
-                        // %-24s ensures "Running" is padded to exactly 24 characters
-                        outStream.printf("[%d]+  %-24s%s\n", job.id, "Running", job.command);
+                        activeJobs.add(job);
                     }
+                }
+                
+                Job currentJob = activeJobs.isEmpty() ? null : activeJobs.get(activeJobs.size() - 1);
+                Job prevJob = activeJobs.size() < 2 ? null : activeJobs.get(activeJobs.size() - 2);
+
+                for (Job job : activeJobs) {
+                    char marker = ' ';
+                    if (job == currentJob) {
+                        marker = '+';
+                    } else if (job == prevJob) {
+                        marker = '-';
+                    }
+                    outStream.printf("[%d]%c %-24s%s\n", job.id, marker, "Running", job.command);
                 }
             }
             else if (cmd.equals("echo")) {
@@ -275,7 +285,6 @@ public class Main {
                         Process process = pb.start();
                         
                         if (runInBackground) {
-                            // Register the job and print the PID
                             int jobId = backgroundJobs.size() + 1;
                             backgroundJobs.add(new Job(jobId, process, command));
                             System.out.println("[" + jobId + "] " + process.pid());
