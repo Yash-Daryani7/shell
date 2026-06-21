@@ -250,8 +250,17 @@ public class Main {
                 }
             }
 
-            String cmd = tokens.get(0);
-            int pipeIndex = tokens.indexOf("|");
+            List<List<String>> pipelineCommands = new ArrayList<>();
+            ArrayList<String> currentCmdTokens = new ArrayList<>();
+            for (String t : tokens) {
+                if (t.equals("|")) {
+                    pipelineCommands.add(currentCmdTokens);
+                    currentCmdTokens = new ArrayList<>();
+                } else {
+                    currentCmdTokens.add(t);
+                }
+            }
+            pipelineCommands.add(currentCmdTokens);
 
             PrintStream outStream = System.out;
             if (redirectOut != null) {
@@ -271,59 +280,75 @@ public class Main {
                 errStream = new PrintStream(new FileOutputStream(errFile, appendErr));
             }
 
-            if (pipeIndex != -1) {
-                ArrayList<String> leftTokens = new ArrayList<>(tokens.subList(0, pipeIndex));
-                ArrayList<String> rightTokens = new ArrayList<>(tokens.subList(pipeIndex + 1, tokens.size()));
+            if (pipelineCommands.size() == 1) {
+                ArrayList<String> singleTokens = (ArrayList<String>) pipelineCommands.get(0);
+                String cmd = singleTokens.get(0);
+                if (isBuiltin(cmd)) {
+                    executeBuiltin(singleTokens, outStream, errStream);
+                } else {
+                    String pathEnv = System.getenv("PATH");
+                    String[] dirs = pathEnv != null ? pathEnv.split(File.pathSeparator) : new String[0];
+                    boolean found = false;
+
+                    if (cmd.contains("/") || cmd.contains("\\")) {
+                        File file = new File(cmd);
+                        if (file.exists() && file.canExecute()) found = true;
+                    }
+
+                    if (!found) {
+                        for (String dir : dirs) {
+                            File file = new File(dir, cmd);
+                            if (file.exists() && file.canExecute()) {
+                                found = true;
+                                break;
+                            }
+                        }
+                    }
+
+                    if (found) {
+                        try {
+                            ProcessBuilder pb = new ProcessBuilder(singleTokens);
+                            pb.directory(new File(currentDirectory));
+                            
+                            if (redirectErr != null) {
+                                if (appendErr) pb.redirectError(ProcessBuilder.Redirect.appendTo(new File(redirectErr)));
+                                else pb.redirectError(new File(redirectErr));
+                            } else {
+                                pb.redirectError(ProcessBuilder.Redirect.INHERIT);
+                            }
+
+                            if (redirectOut != null) {
+                                if (appendOut) pb.redirectOutput(ProcessBuilder.Redirect.appendTo(new File(redirectOut)));
+                                else pb.redirectOutput(new File(redirectOut));
+                            } else {
+                                pb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
+                            }
+
+                            Process process = pb.start();
+                            
+                            if (runInBackground) {
+                                int jobId = backgroundJobs.size() + 1;
+                                backgroundJobs.add(new Job(jobId, process, command));
+                                System.out.println("[" + jobId + "] " + process.pid());
+                            } else {
+                                process.waitFor();
+                            }
+                        } catch (Exception e) {
+                            errStream.println("Error executing command: " + e.getMessage());
+                        }
+                    } else {
+                        errStream.println(cmd + ": command not found");
+                    }
+                }
+            } 
+            else if (pipelineCommands.size() == 2 && (isBuiltin(pipelineCommands.get(0).get(0)) || isBuiltin(pipelineCommands.get(1).get(0)))) {
+                ArrayList<String> leftTokens = (ArrayList<String>) pipelineCommands.get(0);
+                ArrayList<String> rightTokens = (ArrayList<String>) pipelineCommands.get(1);
                 
                 boolean leftIsBuiltin = isBuiltin(leftTokens.get(0));
                 boolean rightIsBuiltin = isBuiltin(rightTokens.get(0));
-                
-                if (!leftIsBuiltin && !rightIsBuiltin) {
-                    try {
-                        ProcessBuilder pb1 = new ProcessBuilder(leftTokens);
-                        pb1.directory(new File(currentDirectory));
-                        ProcessBuilder pb2 = new ProcessBuilder(rightTokens);
-                        pb2.directory(new File(currentDirectory));
 
-                        if (redirectErr != null) {
-                            if (appendErr) {
-                                pb1.redirectError(ProcessBuilder.Redirect.appendTo(new File(redirectErr)));
-                                pb2.redirectError(ProcessBuilder.Redirect.appendTo(new File(redirectErr)));
-                            } else {
-                                pb1.redirectError(new File(redirectErr));
-                                pb2.redirectError(new File(redirectErr));
-                            }
-                        } else {
-                            pb1.redirectError(ProcessBuilder.Redirect.INHERIT);
-                            pb2.redirectError(ProcessBuilder.Redirect.INHERIT);
-                        }
-
-                        if (redirectOut != null) {
-                            if (appendOut) {
-                                pb2.redirectOutput(ProcessBuilder.Redirect.appendTo(new File(redirectOut)));
-                            } else {
-                                pb2.redirectOutput(new File(redirectOut));
-                            }
-                        } else {
-                            pb2.redirectOutput(ProcessBuilder.Redirect.INHERIT);
-                        }
-
-                        List<Process> processes = ProcessBuilder.startPipeline(Arrays.asList(pb1, pb2));
-                        
-                        if (runInBackground) {
-                            Process lastProcess = processes.get(processes.size() - 1);
-                            int jobId = backgroundJobs.size() + 1;
-                            backgroundJobs.add(new Job(jobId, lastProcess, command));
-                            System.out.println("[" + jobId + "] " + lastProcess.pid());
-                        } else {
-                            for (Process p : processes) {
-                                p.waitFor();
-                            }
-                        }
-                    } catch (Exception e) {
-                        errStream.println("Error executing pipeline: " + e.getMessage());
-                    }
-                } else if (leftIsBuiltin && !rightIsBuiltin) {
+                if (leftIsBuiltin && !rightIsBuiltin) {
                     try {
                         ProcessBuilder pb2 = new ProcessBuilder(rightTokens);
                         pb2.directory(new File(currentDirectory));
@@ -389,66 +414,45 @@ public class Main {
                     executeBuiltin(leftTokens, dummyOut, errStream);
                     executeBuiltin(rightTokens, outStream, errStream);
                 }
-            } else {
-                if (isBuiltin(cmd)) {
-                    executeBuiltin(tokens, outStream, errStream);
-                } else {
-                    String pathEnv = System.getenv("PATH");
-                    String[] dirs = pathEnv.split(File.pathSeparator);
-                    boolean found = false;
+            } 
+            else {
+                try {
+                    List<ProcessBuilder> builders = new ArrayList<>();
+                    for (List<String> cmdArgs : pipelineCommands) {
+                        ProcessBuilder pb = new ProcessBuilder(cmdArgs);
+                        pb.directory(new File(currentDirectory));
 
-                    if (cmd.contains("/") || cmd.contains("\\")) {
-                        File file = new File(cmd);
-                        if (file.exists() && file.canExecute()) {
-                            found = true;
+                        if (redirectErr != null) {
+                            if (appendErr) pb.redirectError(ProcessBuilder.Redirect.appendTo(new File(redirectErr)));
+                            else pb.redirectError(new File(redirectErr));
+                        } else {
+                            pb.redirectError(ProcessBuilder.Redirect.INHERIT);
                         }
+                        builders.add(pb);
                     }
 
-                    if (!found) {
-                        for (String dir : dirs) {
-                            File file = new File(dir, cmd);
-                            if (file.exists() && file.canExecute()) {
-                                found = true;
-                                break;
-                            }
-                        }
-                    }
-
-                    if (found) {
-                        try {
-                            ProcessBuilder pb = new ProcessBuilder(tokens);
-                            pb.directory(new File(currentDirectory));
-                            
-                            if (redirectErr != null) {
-                                if (appendErr) pb.redirectError(ProcessBuilder.Redirect.appendTo(new File(redirectErr)));
-                                else pb.redirectError(new File(redirectErr));
-                            } else {
-                                pb.redirectError(ProcessBuilder.Redirect.INHERIT);
-                            }
-
-                            if (redirectOut != null) {
-                                if (appendOut) pb.redirectOutput(ProcessBuilder.Redirect.appendTo(new File(redirectOut)));
-                                else pb.redirectOutput(new File(redirectOut));
-                            } else {
-                                pb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
-                            }
-
-                            Process process = pb.start();
-                            
-                            if (runInBackground) {
-                                int jobId = backgroundJobs.size() + 1;
-                                backgroundJobs.add(new Job(jobId, process, command));
-                                System.out.println("[" + jobId + "] " + process.pid());
-                            } else {
-                                process.waitFor();
-                            }
-                            
-                        } catch (Exception e) {
-                            errStream.println("Error executing command: " + e.getMessage());
-                        }
+                    ProcessBuilder lastPb = builders.get(builders.size() - 1);
+                    if (redirectOut != null) {
+                        if (appendOut) lastPb.redirectOutput(ProcessBuilder.Redirect.appendTo(new File(redirectOut)));
+                        else lastPb.redirectOutput(new File(redirectOut));
                     } else {
-                        errStream.println(cmd + ": command not found");
+                        lastPb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
                     }
+
+                    List<Process> processes = ProcessBuilder.startPipeline(builders);
+                    
+                    if (runInBackground) {
+                        Process lastProcess = processes.get(processes.size() - 1);
+                        int jobId = backgroundJobs.size() + 1;
+                        backgroundJobs.add(new Job(jobId, lastProcess, command));
+                        System.out.println("[" + jobId + "] " + lastProcess.pid());
+                    } else {
+                        for (Process p : processes) {
+                            p.waitFor();
+                        }
+                    }
+                } catch (Exception e) {
+                    errStream.println("Error executing pipeline: " + e.getMessage());
                 }
             }
 
